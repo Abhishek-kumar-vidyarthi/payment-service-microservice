@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: payment-service
+  
+  # Load variables from .env file (Supported natively in Spring Boot 2.4+)
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/payment_db
+    username: root
+    password: root
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  # EMAIL CONFIGURATION (Fixes the JavaMailSender Bean found error!)
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+# Stripe Configuration (Get this from Stripe Developer Dashboard in Test Mode)
+stripe:
+  api:
+    key: ${STRIPE_API_KEY}
+
+  webhook:
+    secret: ${STRIPE_WEBHOOK_SECRET}
+
+
+razorpay:
+  api:
+    key: ${RAZORPAY_API_KEY}
+    secret: ${RAZORPAY_API_SECRET}
+
+  webhook:
+    secret: ${RAZORPAY_WEBHOOK_SECRET}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+
+# Retry Configurations
+payment:
+  retry:
+    max-attempts: 3
+    base-delay-ms: 1000
+    max-delay-ms: 8000
+    jitter-bound-ms: 500
+
+server:
+  port: 8084
+
+# -------------------------------------------------------------
+# 🎛️ CIRCUIT BREAKER CONFIGURATION (RESILIENCE4J)
+# -------------------------------------------------------------
+resilience4j:
+  circuitbreaker:
+    instances:
+      paymentGatewayCB: # This matches the @CircuitBreaker(name="paymentGatewayCB") annotation
+        slidingWindowSize: 10              # Look at the last 10 attempts
+        permittedNumberOfCallsInHalfOpenState: 3 # Allow a few requests when testing re-connection
+        slidingWindowType: COUNT_BASED     
+        minimumNumberOfCalls: 5            # Need 5 calls first to evaluate failure %
+        waitDurationInOpenState: 30s       # Wait 30 seconds before going HALF-OPEN (testing)
+        failureRateThreshold: 50           # Open circuit if >50% of the last calls fail
+        automaticTransitionFromOpenToHalfOpenEnabled: true
